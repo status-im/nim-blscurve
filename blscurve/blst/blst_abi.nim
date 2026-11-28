@@ -7,14 +7,13 @@ const headerPath = currentSourcePath.rsplit({DirSep, AltSep}, 1)[0] & "/../../ve
 {.pragma: blst, importc, header: headerPath.}
 {.pragma: blstheader, header: headerPath.}
 
-# blst takes arrays of pointers as `const T *const *`; see the forwarders at
-# the end of this file.
+# blst takes arrays of pointers as `const T *const *`.
 type
-  ConstPtrs_cblst_p1 {.importc: "const blst_p1 *const *", nodecl.} = distinct pointer
-  ConstPtrs_cblst_p1_affine {.importc: "const blst_p1_affine *const *", nodecl.} = distinct pointer
-  ConstPtrs_cblst_p2 {.importc: "const blst_p2 *const *", nodecl.} = distinct pointer
-  ConstPtrs_cblst_p2_affine {.importc: "const blst_p2_affine *const *", nodecl.} = distinct pointer
-  ConstPtrs_byte {.importc: "const byte *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p1* {.importc: "const blst_p1 *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p1_affine* {.importc: "const blst_p1_affine *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p2* {.importc: "const blst_p2 *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p2_affine* {.importc: "const blst_p2_affine *const *", nodecl.} = distinct pointer
+  ConstPtrs_byte* {.importc: "const byte *const *", nodecl.} = distinct pointer
 
 type CTbool* = distinct cint
   ## Boolean for constant-time protected use-cases
@@ -195,6 +194,12 @@ var
   BLS12_381_G2* {.blst.}: blst_p2_affine
   BLS12_381_NEG_G2* {.blst.}: blst_p2_affine
 
+converter toConstPtrs*(p: ptr ptr cblst_p1): ConstPtrs_cblst_p1 = ConstPtrs_cblst_p1(p)
+converter toConstPtrs*(p: ptr ptr cblst_p1_affine): ConstPtrs_cblst_p1_affine = ConstPtrs_cblst_p1_affine(p)
+converter toConstPtrs*(p: ptr ptr cblst_p2): ConstPtrs_cblst_p2 = ConstPtrs_cblst_p2(p)
+converter toConstPtrs*(p: ptr ptr cblst_p2_affine): ConstPtrs_cblst_p2_affine = ConstPtrs_cblst_p2_affine(p)
+converter toConstPtrs*(p: ptr ptr byte): ConstPtrs_byte = ConstPtrs_byte(p)
+
 {.push cdecl, importc, header: headerPath.}
 
 proc blst_scalar_from_uint32*(dst: ptr cblst_scalar; a: array[8, uint32])
@@ -323,12 +328,24 @@ proc blst_p2_affine_is_inf*(a: ptr cblst_p2_affine): CTbool
 proc blst_p2_affine_generator*(): ptr cblst_p2_affine
 
 # Multi-scalar multiplications and other multi-point operations.
+proc blst_p1s_to_affine*(dst: ptr cblst_p1_affine; points: ConstPtrs_cblst_p1; npoints: uint)
+proc blst_p1s_add*(ret: ptr cblst_p1; points: ConstPtrs_cblst_p1_affine; npoints: uint)
 proc blst_p1s_mult_wbits_precompute_sizeof*(wbits: uint; npoints: uint): uint
+proc blst_p1s_mult_wbits_precompute*(table: ptr cblst_p1_affine; wbits: uint; points: ConstPtrs_cblst_p1_affine; npoints: uint)
 proc blst_p1s_mult_wbits_scratch_sizeof*(npoints: uint): uint
+proc blst_p1s_mult_wbits*(ret: ptr cblst_p1; table: ptr cblst_p1_affine; wbits: uint; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t)
 proc blst_p1s_mult_pippenger_scratch_sizeof*(npoints: uint): uint
+proc blst_p1s_mult_pippenger*(ret: ptr cblst_p1; points: ConstPtrs_cblst_p1_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t)
+proc blst_p1s_tile_pippenger*(ret: ptr cblst_p1; points: ConstPtrs_cblst_p1_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t; bit0: uint; window: uint)
+proc blst_p2s_to_affine*(dst: ptr cblst_p2_affine; points: ConstPtrs_cblst_p2; npoints: uint)
+proc blst_p2s_add*(ret: ptr cblst_p2; points: ConstPtrs_cblst_p2_affine; npoints: uint)
 proc blst_p2s_mult_wbits_precompute_sizeof*(wbits: uint; npoints: uint): uint
+proc blst_p2s_mult_wbits_precompute*(table: ptr cblst_p2_affine; wbits: uint; points: ConstPtrs_cblst_p2_affine; npoints: uint)
 proc blst_p2s_mult_wbits_scratch_sizeof*(npoints: uint): uint
+proc blst_p2s_mult_wbits*(ret: ptr cblst_p2; table: ptr cblst_p2_affine; wbits: uint; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t)
 proc blst_p2s_mult_pippenger_scratch_sizeof*(npoints: uint): uint
+proc blst_p2s_mult_pippenger*(ret: ptr cblst_p2; points: ConstPtrs_cblst_p2_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t)
+proc blst_p2s_tile_pippenger*(ret: ptr cblst_p2; points: ConstPtrs_cblst_p2_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t; bit0: uint; window: uint)
 
 # Hash-to-curve operations.
 proc blst_map_to_g1*(dst: ptr cblst_p1; u: ptr cblst_fp; v: ptr cblst_fp)
@@ -410,6 +427,7 @@ proc blst_sign_pk_in_g2*(out_sig: ptr cblst_p1; hash: ptr cblst_p1; SK: ptr cbls
 #     blst_pairing_finalverify(pk[0], gtsig);
 
 proc blst_miller_loop*(ret: ptr cblst_fp12; Q: ptr cblst_p2_affine; P: ptr cblst_p1_affine)
+proc blst_miller_loop_n*(ret: ptr cblst_fp12; Qs: ConstPtrs_cblst_p2_affine; Ps: ConstPtrs_cblst_p1_affine; n: uint)
 proc blst_final_exp*(ret: ptr cblst_fp12; f: ptr cblst_fp12)
 proc blst_precompute_lines*(Qlines: var array[68, cblst_fp6]; Q: ptr cblst_p2_affine)
 proc blst_miller_loop_lines*(ret: ptr cblst_fp12; Qlines: array[68, cblst_fp6]; P: ptr cblst_p1_affine)
@@ -465,43 +483,3 @@ proc blst_core_verify_pk_in_g2*[T,U,V: byte|char](
     pk: ptr cblst_p2_affine; signature: ptr cblst_p1_affine; hash_or_encode: HashOrEncode;
     msg: openArray[T]; DST: openArray[U]; aug: openArray[V]): BLST_ERROR
 {.pop.}
-
-proc blst_p1s_to_affine_const(dst: ptr cblst_p1_affine; points: ConstPtrs_cblst_p1; npoints: uint) {.cdecl, importc: "blst_p1s_to_affine", header: headerPath.}
-proc blst_p1s_to_affine*(dst: ptr cblst_p1_affine; points: ptr ptr cblst_p1; npoints: uint) {.inline.} =
-  blst_p1s_to_affine_const(dst, ConstPtrs_cblst_p1(points), npoints)
-proc blst_p1s_add_const(ret: ptr cblst_p1; points: ConstPtrs_cblst_p1_affine; npoints: uint) {.cdecl, importc: "blst_p1s_add", header: headerPath.}
-proc blst_p1s_add*(ret: ptr cblst_p1; points: ptr ptr cblst_p1_affine; npoints: uint) {.inline.} =
-  blst_p1s_add_const(ret, ConstPtrs_cblst_p1_affine(points), npoints)
-proc blst_p1s_mult_wbits_precompute_const(table: ptr cblst_p1_affine; wbits: uint; points: ConstPtrs_cblst_p1_affine; npoints: uint) {.cdecl, importc: "blst_p1s_mult_wbits_precompute", header: headerPath.}
-proc blst_p1s_mult_wbits_precompute*(table: ptr cblst_p1_affine; wbits: uint; points: ptr ptr cblst_p1_affine; npoints: uint) {.inline.} =
-  blst_p1s_mult_wbits_precompute_const(table, wbits, ConstPtrs_cblst_p1_affine(points), npoints)
-proc blst_p1s_mult_wbits_const(ret: ptr cblst_p1; table: ptr cblst_p1_affine; wbits: uint; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t) {.cdecl, importc: "blst_p1s_mult_wbits", header: headerPath.}
-proc blst_p1s_mult_wbits*(ret: ptr cblst_p1; table: ptr cblst_p1_affine; wbits: uint; npoints: uint; scalars: ptr ptr byte; nbits: uint; scratch: ptr limb_t) {.inline.} =
-  blst_p1s_mult_wbits_const(ret, table, wbits, npoints, ConstPtrs_byte(scalars), nbits, scratch)
-proc blst_p1s_mult_pippenger_const(ret: ptr cblst_p1; points: ConstPtrs_cblst_p1_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t) {.cdecl, importc: "blst_p1s_mult_pippenger", header: headerPath.}
-proc blst_p1s_mult_pippenger*(ret: ptr cblst_p1; points: ptr ptr cblst_p1_affine; npoints: uint; scalars: ptr ptr byte; nbits: uint; scratch: ptr limb_t) {.inline.} =
-  blst_p1s_mult_pippenger_const(ret, ConstPtrs_cblst_p1_affine(points), npoints, ConstPtrs_byte(scalars), nbits, scratch)
-proc blst_p1s_tile_pippenger_const(ret: ptr cblst_p1; points: ConstPtrs_cblst_p1_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t; bit0: uint; window: uint) {.cdecl, importc: "blst_p1s_tile_pippenger", header: headerPath.}
-proc blst_p1s_tile_pippenger*(ret: ptr cblst_p1; points: ptr ptr cblst_p1_affine; npoints: uint; scalars: ptr ptr byte; nbits: uint; scratch: ptr limb_t; bit0: uint; window: uint) {.inline.} =
-  blst_p1s_tile_pippenger_const(ret, ConstPtrs_cblst_p1_affine(points), npoints, ConstPtrs_byte(scalars), nbits, scratch, bit0, window)
-proc blst_p2s_to_affine_const(dst: ptr cblst_p2_affine; points: ConstPtrs_cblst_p2; npoints: uint) {.cdecl, importc: "blst_p2s_to_affine", header: headerPath.}
-proc blst_p2s_to_affine*(dst: ptr cblst_p2_affine; points: ptr ptr cblst_p2; npoints: uint) {.inline.} =
-  blst_p2s_to_affine_const(dst, ConstPtrs_cblst_p2(points), npoints)
-proc blst_p2s_add_const(ret: ptr cblst_p2; points: ConstPtrs_cblst_p2_affine; npoints: uint) {.cdecl, importc: "blst_p2s_add", header: headerPath.}
-proc blst_p2s_add*(ret: ptr cblst_p2; points: ptr ptr cblst_p2_affine; npoints: uint) {.inline.} =
-  blst_p2s_add_const(ret, ConstPtrs_cblst_p2_affine(points), npoints)
-proc blst_p2s_mult_wbits_precompute_const(table: ptr cblst_p2_affine; wbits: uint; points: ConstPtrs_cblst_p2_affine; npoints: uint) {.cdecl, importc: "blst_p2s_mult_wbits_precompute", header: headerPath.}
-proc blst_p2s_mult_wbits_precompute*(table: ptr cblst_p2_affine; wbits: uint; points: ptr ptr cblst_p2_affine; npoints: uint) {.inline.} =
-  blst_p2s_mult_wbits_precompute_const(table, wbits, ConstPtrs_cblst_p2_affine(points), npoints)
-proc blst_p2s_mult_wbits_const(ret: ptr cblst_p2; table: ptr cblst_p2_affine; wbits: uint; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t) {.cdecl, importc: "blst_p2s_mult_wbits", header: headerPath.}
-proc blst_p2s_mult_wbits*(ret: ptr cblst_p2; table: ptr cblst_p2_affine; wbits: uint; npoints: uint; scalars: ptr ptr byte; nbits: uint; scratch: ptr limb_t) {.inline.} =
-  blst_p2s_mult_wbits_const(ret, table, wbits, npoints, ConstPtrs_byte(scalars), nbits, scratch)
-proc blst_p2s_mult_pippenger_const(ret: ptr cblst_p2; points: ConstPtrs_cblst_p2_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t) {.cdecl, importc: "blst_p2s_mult_pippenger", header: headerPath.}
-proc blst_p2s_mult_pippenger*(ret: ptr cblst_p2; points: ptr ptr cblst_p2_affine; npoints: uint; scalars: ptr ptr byte; nbits: uint; scratch: ptr limb_t) {.inline.} =
-  blst_p2s_mult_pippenger_const(ret, ConstPtrs_cblst_p2_affine(points), npoints, ConstPtrs_byte(scalars), nbits, scratch)
-proc blst_p2s_tile_pippenger_const(ret: ptr cblst_p2; points: ConstPtrs_cblst_p2_affine; npoints: uint; scalars: ConstPtrs_byte; nbits: uint; scratch: ptr limb_t; bit0: uint; window: uint) {.cdecl, importc: "blst_p2s_tile_pippenger", header: headerPath.}
-proc blst_p2s_tile_pippenger*(ret: ptr cblst_p2; points: ptr ptr cblst_p2_affine; npoints: uint; scalars: ptr ptr byte; nbits: uint; scratch: ptr limb_t; bit0: uint; window: uint) {.inline.} =
-  blst_p2s_tile_pippenger_const(ret, ConstPtrs_cblst_p2_affine(points), npoints, ConstPtrs_byte(scalars), nbits, scratch, bit0, window)
-proc blst_miller_loop_n_const(ret: ptr cblst_fp12; Qs: ConstPtrs_cblst_p2_affine; Ps: ConstPtrs_cblst_p1_affine; n: uint) {.cdecl, importc: "blst_miller_loop_n", header: headerPath.}
-proc blst_miller_loop_n*(ret: ptr cblst_fp12; Qs: ptr ptr cblst_p2_affine; Ps: ptr ptr cblst_p1_affine; n: uint) {.inline.} =
-  blst_miller_loop_n_const(ret, ConstPtrs_cblst_p2_affine(Qs), ConstPtrs_cblst_p1_affine(Ps), n)
