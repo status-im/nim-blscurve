@@ -23,10 +23,18 @@ cat > "$NEW" <<'EOF'
 # Manual edits
 import std/[strutils, os]
 
-const headerPath = currentSourcePath.rsplit({DirSep, AltSep}, 1)[0] & "/blst+nim.h"
+const headerPath = currentSourcePath.rsplit({DirSep, AltSep}, 1)[0] & "/../../vendor/blst/bindings/blst.h"
 
 {.pragma: blst, importc, header: headerPath.}
 {.pragma: blstheader, header: headerPath.}
+
+# blst takes arrays of pointers as `const T *const *`.
+type
+  ConstPtrs_cblst_p1* {.importc: "const blst_p1 *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p1_affine* {.importc: "const blst_p1_affine *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p2* {.importc: "const blst_p2 *const *", nodecl.} = distinct pointer
+  ConstPtrs_cblst_p2_affine* {.importc: "const blst_p2_affine *const *", nodecl.} = distinct pointer
+  ConstPtrs_byte* {.importc: "const byte *const *", nodecl.} = distinct pointer
 
 type CTbool* = distinct cint
   ## Boolean for constant-time protected use-cases
@@ -63,7 +71,7 @@ sed -E \
   -e 's/(dst|ret): array\[/\1: var array[/g' \
   -e '/blst_precompute_lines/s/: array\[/: var array[/' \
   -e 's/UncheckedArray\[(blst_[A-Za-z0-9_]+)\]/ptr \1/g' \
-  -e 's/(points|Qs|Ps|scalars): (blst_[A-Za-z0-9_]+|byte)/\1: ptr ptr \2/g' \
+  -e 's/(points|Qs|Ps|scalars): (blst_[A-Za-z0-9_]+|byte)/\1: ConstPtrs_\2/g' \
   -e '/blst_pairing_get_dst/s/ptr byte$/ptr UncheckedArray[byte]/' \
   -e '/^proc /s/blst_/cblst_/g' \
   -e 's/^proc cblst_/proc blst_/' \
