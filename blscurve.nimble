@@ -55,6 +55,9 @@ proc runTests(args: string) =
   # Key spliting and recovery
   run args & " -d:BLS_FORCE_BACKEND=blst", "tests/secret_sharing.nim"
 
+  # blst's own header included first
+  run args & " -d:BLS_FORCE_BACKEND=blst", "tests/t_blst_header_order.nim"
+
   when (defined(windows) and sizeof(pointer) == 4):
     # Eth2 vectors without batch verify
     run args & " --threads:off -d:BLS_FORCE_BACKEND=blst", "tests/eth2_vectors.nim"
